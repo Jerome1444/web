@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Kim Aqlli? Quiz</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <h1>Kim Aqlli?</h1>
+        <div id="setup">
+            <input type="text" id="username" placeholder="Ismingizni kiriting">
+            <button onclick="join()">Kirish</button>
+        </div>
+
+        <div id="quiz" style="display:none;">
+            <h2 id="question-text">Savol shu yerda chiqadi</h2>
+            <div id="options"></div>
+            <div id="timer">Vaqt: 10s</div>
+        </div>
+
+        <div id="leaderboard">
+            <h3>Reyting:</h3>
+            <ul id="player-list"></ul>
+        </div>
+        <button id="start-btn" onclick="startGame()" style="display:none;">O'yinni boshlash</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let currentQuestionIndex = null;
+
+        function join() {
+            const name = document.getElementById('username').value;
+            if (name) {
+                socket.emit('join', name);
+                document.getElementById('setup').style.display = 'none';
+                document.getElementById('start-btn').style.display = 'block';
+            }
+        }
+
+        function startGame() {
+            socket.emit('start-game');
+            document.getElementById('start-btn').style.display = 'none';
+            document.getElementById('quiz').style.display = 'block';
+        }
+
+        socket.on('new-question', (data) => {
+            currentQuestionIndex = data.index;
+            document.getElementById('question-text').innerText = data.q;
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+            data.options.forEach((opt, i) => {
+                optionsDiv.innerHTML += `<button onclick="sendAnswer(${i})">${opt}</button>`;
+            });
+        });
+
+        function sendAnswer(i) {
+            socket.emit('submit-answer', { index: currentQuestionIndex, answer: i });
+            document.getElementById('options').innerHTML = "Javob yuborildi. Keyingisini kuting...";
+        }
+
+        socket.on('update-players', (players) => {
+            const list = document.getElementById('player-list');
+            list.innerHTML = players.map(p => `<li>${p.name}: ${p.score} ball</li>`).join('');
+        });
+    </script>
+</body>
+</html>
